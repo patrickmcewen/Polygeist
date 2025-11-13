@@ -100,6 +100,11 @@ struct MLIRASTConsumer : public ASTConsumer {
 
   ~MLIRASTConsumer() {}
 
+  mlir::Type getVoidMemRefTy() const {
+    return MemRefType::get({ShapedType::kDynamic},
+                           mlir::OpBuilder(module->getContext()).getI8Type());
+  }
+
   mlir::func::FuncOp GetOrCreateMLIRFunction(const FunctionDecl *FD,
                                              bool getDeviceStub = false);
 
@@ -167,6 +172,10 @@ private:
     return rs;
   }
 
+  LLVM::LLVMPointerType getOpaquePtr() {
+    return LLVM::LLVMPointerType::get(builder.getContext());
+  }
+
   mlir::Location getMLIRLocation(clang::SourceLocation loc);
 
   llvm::Type *getLLVMType(clang::QualType t);
@@ -185,6 +194,8 @@ private:
   std::map<int, mlir::Value> constants;
 
   mlir::Value castToIndex(mlir::Location loc, mlir::Value val);
+
+  mlir::Value getLLVM(Expr *E, bool isRef = false);
 
   bool isTrivialAffineLoop(clang::ForStmt *fors,
                            mlirclang::AffineLoopDescriptor &descr);
@@ -229,6 +240,12 @@ public:
   mlir::OpBuilder &getBuilder();
 
   mlir::Value getConstantIndex(int x);
+
+  ValueCategory createComplexFloat(mlir::Location loc, mlir::Value real,
+                                   mlir::Value imag, clang::QualType cty);
+  mlir::Value getComplexPart(mlir::Location loc, mlir::Value complex, int fnum);
+  ValueCategory getComplexPartRef(mlir::Location loc, mlir::Value complex,
+                                  int fnum);
 
   ValueCategory VisitDeclStmt(clang::DeclStmt *decl);
 
@@ -399,6 +416,8 @@ public:
                                    ValueCategory tostore);
 
   ValueCategory VisitArrayInitIndexExpr(clang::ArrayInitIndexExpr *expr);
+
+  ValueCategory VisitSizeOfPackExpr(clang::SizeOfPackExpr *e);
 
   ValueCategory CommonFieldLookup(mlir::Location loc, clang::QualType OT,
                                   const FieldDecl *FD, mlir::Value val,

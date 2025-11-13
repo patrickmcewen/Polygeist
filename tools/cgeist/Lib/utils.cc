@@ -14,6 +14,7 @@
 #include "mlir/IR/Operation.h"
 #include "mlir/IR/OperationSupport.h"
 #include "mlir/IR/Value.h"
+#include "mlir/Interfaces/FunctionInterfaces.h"
 
 #include "llvm/ADT/ArrayRef.h"
 #include "llvm/ADT/STLExtras.h"
@@ -45,14 +46,29 @@ Operation *mlirclang::replaceFuncByOperation(
     func::FuncOp f, StringRef opName, OpBuilder &b,
     SmallVectorImpl<mlir::Value> &input, SmallVectorImpl<mlir::Value> &output) {
   MLIRContext *ctx = f->getContext();
-  assert(ctx->isOperationRegistered(opName) &&
-         "Provided lower_to opName should be registered.");
+  if (!ctx->isOperationRegistered(opName)) {
+    ctx->allowUnregisteredDialects();
+    llvm::errs() << " warning unregistered dialect op: " << opName << "\n";
+  }
 
   if (opName.startswith("memref"))
     return buildLinalgOp(opName, b, input, output);
 
   // NOTE: The attributes of the provided FuncOp is ignored.
-  OperationState opState(b.getUnknownLoc(), opName, input,
-                         f.getCallableResults(), {});
+  OperationState opState(b.getUnknownLoc(), opName, input, f.getResultTypes(),
+                         {});
   return b.create(opState);
+}
+
+mlir::Value mlirclang::castInteger(mlir::OpBuilder &builder,
+                                   mlir::Location &loc, mlir::Value v,
+                                   mlir::Type postTy_) {
+  auto prevTy = v.getType().cast<mlir::IntegerType>();
+  auto postTy = postTy_.cast<mlir::IntegerType>();
+  if (prevTy.getWidth() < postTy.getWidth())
+    return builder.create<mlir::arith::ExtUIOp>(loc, postTy, v);
+  else if (prevTy.getWidth() > postTy.getWidth())
+    return builder.create<mlir::arith::TruncIOp>(loc, postTy, v);
+  else
+    return v;
 }

@@ -18,3 +18,4 @@ MLIRSupport
 MLIRSCFTransforms
 )
 add_subdirectory(Passes)
+add_subdirectory(ExecutionEngine)

@@ -19,14 +19,15 @@
 #include "mlir/IR/RegionGraphTraits.h"
 #include "mlir/Pass/Pass.h"
 #include "mlir/Transforms/Passes.h"
+#include "polygeist/Dialect.h"
 #include "polygeist/Passes/Passes.h"
 #include "llvm/ADT/SmallPtrSet.h"
-#include "llvm/Analysis/LoopInfo.h"
-#include "llvm/Analysis/LoopInfoImpl.h"
 #include "llvm/IR/Dominators.h"
-#include "llvm/Support/GenericDomTreeConstruction.h"
-
 #include "llvm/Support/Debug.h"
+#include "llvm/Support/GenericDomTreeConstruction.h"
+#include "llvm/Support/GenericLoopInfo.h"
+#include "llvm/Support/GenericLoopInfoImpl.h"
+
 #define DEBUG_TYPE "LoopRestructure"
 
 using namespace mlir;
@@ -403,7 +404,7 @@ void LoopRestructure::runOnRegion(DominanceInfo &domInfo, Region &region) {
               headerArgumentTypes.push_back(V.getType());
               headerArgumentLocs.push_back(V.getLoc());
               valsCallingLoop.push_back(
-                  builder.create<mlir::LLVM::UndefOp>(V.getLoc(), V.getType()));
+                  builder.create<polygeist::UndefOp>(V.getLoc(), V.getType()));
               header->addArgument(V.getType(), V.getLoc());
             }
           }
@@ -563,7 +564,7 @@ void LoopRestructure::runOnRegion(DominanceInfo &domInfo, Region &region) {
               for (auto p : preservedVals)
                 args.push_back(p.first);
               for (auto tup : llvm::zip(returns, returnLocs)) {
-                args.push_back(builder.create<mlir::LLVM::UndefOp>(
+                args.push_back(builder.create<polygeist::UndefOp>(
                     std::get<1>(tup), std::get<0>(tup)));
               }
               terminator =
@@ -579,7 +580,7 @@ void LoopRestructure::runOnRegion(DominanceInfo &domInfo, Region &region) {
                 for (auto pair : preservedVals)
                   trueargs.push_back(pair.first);
                 for (auto tup : llvm::zip(returns, returnLocs)) {
-                  trueargs.push_back(builder.create<mlir::LLVM::UndefOp>(
+                  trueargs.push_back(builder.create<polygeist::UndefOp>(
                       std::get<1>(tup), std::get<0>(tup)));
                 }
               }
@@ -588,7 +589,7 @@ void LoopRestructure::runOnRegion(DominanceInfo &domInfo, Region &region) {
                 for (auto pair : preservedVals)
                   falseargs.push_back(pair.first);
                 for (auto tup : llvm::zip(returns, returnLocs)) {
-                  falseargs.push_back(builder.create<mlir::LLVM::UndefOp>(
+                  falseargs.push_back(builder.create<polygeist::UndefOp>(
                       std::get<1>(tup), std::get<0>(tup)));
                 }
               }
@@ -665,7 +666,7 @@ void LoopRestructure::runOnRegion(DominanceInfo &domInfo, Region &region) {
         SmallVector<Value> results;
         llvm::append_range(results, terminator->getOperands());
         terminator->erase();
-        B.mergeBlockBefore(block, exec);
+        B.inlineBlockBefore(block, exec);
         exec.replaceAllUsesWith(results);
         exec.erase();
       }

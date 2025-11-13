@@ -10,6 +10,7 @@
 #define POLYGEISTOPS_H
 
 #include "mlir/Dialect/Affine/IR/AffineOps.h"
+#include "mlir/Dialect/GPU/IR/GPUDialect.h"
 #include "mlir/Dialect/LLVMIR/LLVMDialect.h"
 #include "mlir/Dialect/SCF/IR/SCF.h"
 #include "mlir/IR/BuiltinTypes.h"
@@ -80,8 +81,9 @@ public:
     }
 
     Operation *op = barrier;
-    if (NotTopLevel && isa<mlir::scf::ParallelOp, mlir::AffineParallelOp>(
-                           barrier->getParentOp()))
+    if (NotTopLevel &&
+        isa<mlir::scf::ParallelOp, mlir::affine::AffineParallelOp>(
+            barrier->getParentOp()))
       return failure();
 
     {

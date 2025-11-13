@@ -31,6 +31,20 @@ add_clang_executable(cgeist
   Lib/TypeUtils.cc
   Lib/CGCall.cc 
 )
+if(POLYGEIST_ENABLE_CUDA)
+  target_compile_definitions(cgeist
+    PRIVATE
+    POLYGEIST_ENABLE_CUDA=1
+  )
+  add_dependencies(cgeist execution_engine_cuda_wrapper_binary_include)
+endif()
+if(POLYGEIST_ENABLE_ROCM)
+  target_compile_definitions(cgeist
+    PRIVATE
+    POLYGEIST_ENABLE_ROCM=1
+  )
+  add_dependencies(cgeist execution_engine_rocm_wrapper_binary_include)
+endif()
 install(TARGETS cgeist
 EXPORT PolygeistTargets
 RUNTIME DESTINATION ${LLVM_TOOLS_INSTALL_DIR}
@@ -52,10 +66,11 @@ target_link_libraries(cgeist PRIVATE
   MLIRLLVMDialect
   MLIRNVVMDialect
   MLIROpenMPDialect
-  MLIRGPUOps
+  MLIRGPUTransforms
   MLIRTransforms
   MLIRSCFToControlFlow
   MLIRFuncToLLVM
+  MLIRFunctionInterfaces
   MLIRAffineTransforms
   MLIRAffineToStandard
   MLIRMathToLLVM
@@ -65,6 +80,24 @@ target_link_libraries(cgeist PRIVATE
   MLIRSCFToOpenMP
   MLIROpenMPToLLVM
   MLIROpenMPToLLVMIRTranslation
+  MLIRGPUToNVVMTransforms
+  MLIRGPUToGPURuntimeTransforms
+  MLIRFuncAllExtensions
+  MLIRLLVMIRToLLVMTranslation
+  MLIRFromLLVMIRTranslationRegistration
+  MLIRAffineAnalysis
+  MLIRAnalysis
+  MLIRCastInterfaces
+  MLIRDialect
+  MLIROptLib
+  MLIRParser
+  MLIRPass
+  MLIRTransforms
+  MLIRTransformUtils
+  MLIRSupport
+  MLIRIR
+  MLIRCAPIRegisterEverything
+  MLIRBuiltinToLLVMIRTranslation
 
   clangAST
   clangBasic
